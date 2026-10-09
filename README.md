@@ -187,7 +187,7 @@ Buds3 Pro hardware.
 ### Build from source
 
 ```powershell
-git clone https://github.com/<your-username>/OpenSong.git
+git clone https://github.com/OJ101003/OpenSong.git
 cd OpenSong
 py -3.11 -m venv .venv
 .venv\Scripts\activate
