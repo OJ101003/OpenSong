@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Build output (PyInstaller, installer)
+build/
+dist/
+*.spec
+
+# Captures and phone logs: personal data, never commit
+log/
+captures/
+*.log
+btsnoop*
+bugreport*.zip
+dumpState*.zip
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store
