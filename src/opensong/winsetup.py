@@ -56,23 +56,29 @@ def set_autostart(enabled: bool, exe: Path) -> None:
                 pass
 
 
-# Shortcut (via the WScript.Shell COM object, through PowerShell to stay dependency-free)
-
-def _ps_quote(value: str) -> str:
-    return "'" + value.replace("'", "''") + "'"
-
+# Shortcut (IShellLink, in-process through comtypes)
+#
+# Don't shell out to PowerShell/WScript here: behaviour blockers such as Sophos
+# Intercept X "Lockdown" stop an unsigned installer that spawns a script host.
 
 def create_shortcut(link: Path, target: Path, icon: Path | None = None) -> None:
+    import comtypes
+    from comtypes.persist import IPersistFile
+    from comtypes.shelllink import IShellLinkW, ShellLink
+
     link.parent.mkdir(parents=True, exist_ok=True)
-    script = (
-        f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut({_ps_quote(str(link))});"
-        f"$s.TargetPath={_ps_quote(str(target))};"
-        f"$s.WorkingDirectory={_ps_quote(str(target.parent))};"
-        + (f"$s.IconLocation={_ps_quote(str(icon))};" if icon else "")
-        + "$s.Description='Quick switch for Bluetooth earbuds';$s.Save()"
-    )
-    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
-                   check=True, capture_output=True, creationflags=CREATE_NO_WINDOW, timeout=60)
+    comtypes.CoInitialize()
+    try:
+        sl = comtypes.CoCreateInstance(ShellLink._reg_clsid_, IShellLinkW, comtypes.CLSCTX_INPROC_SERVER)
+        sl.SetPath(str(target))
+        sl.SetWorkingDirectory(str(target.parent))
+        sl.SetDescription("Quick switch for Bluetooth earbuds")
+        if icon:
+            sl.SetIconLocation(str(icon), 0)
+        sl.QueryInterface(IPersistFile).Save(str(link), True)
+        del sl
+    finally:
+        comtypes.CoUninitialize()
 
 
 # Uninstall registration

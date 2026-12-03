@@ -53,12 +53,13 @@ def main() -> None:
                 z.write(f, f.relative_to(app_root))
     print(f"payload: {payload.stat().st_size / 1e6:.1f} MB")
 
-    # 3. The installer: one exe with the payload inside. It needs no WinRT/COM.
+    # 3. The installer: one exe with the payload inside. It needs comtypes (for the
+    #    Start Menu shortcut) but not WinRT.
     DIST.mkdir(exist_ok=True)
     pyinstaller("--windowed", "--onefile", "--name", f"OpenSong-Setup-{__version__}", "--icon", str(icon),
                 "--distpath", str(DIST),
                 "--add-data", f"{payload};.",
-                "--exclude-module", "winrt", "--exclude-module", "comtypes", "--exclude-module", "tkinter",
+                "--exclude-module", "winrt", "--exclude-module", "tkinter",
                 "--exclude-module", "unittest", "--exclude-module", "pydoc",
                 str(ROOT / "packaging" / "setup_main.py"))
     setup = DIST / f"OpenSong-Setup-{__version__}.exe"
