@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 (2026-12-04)
+
+- Fix: after earbuds had been disconnected for a while, the tray app lost track of
+  them and connecting failed with "no Bluetooth audio endpoint matches". Windows
+  marks a disconnected headset's audio output as "not present" after a short time;
+  OpenSong now still finds and reconnects it.
+- `opensong audio list` shows each output's real state, including "absent".
+
 ## 0.1.0 (2026-10-08)
 
 First release.
