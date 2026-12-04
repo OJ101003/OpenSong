@@ -164,8 +164,7 @@ def cmd_audio(args) -> int:
             print("listing endpoints is only implemented on Windows")
             return 1
         for e in ctl.bluetooth_endpoints():
-            state = "active" if e.active else "disconnected"
-            print(f"{e.flow:<8} {state:<13} {e.address or '-':<18} {e.name}")
+            print(f"{e.flow:<8} {e.state:<13} {e.address or '-':<18} {e.name}")
         return 0
     if not args.target:
         print("audio connect/disconnect needs a device name or address")

@@ -35,7 +35,14 @@ log = logging.getLogger(__name__)
 CLSCTX_ALL = 23
 E_RENDER, E_CAPTURE, E_ALL = 0, 1, 2
 DEVICE_STATE_ACTIVE = 0x1
+DEVICE_STATE_NOTPRESENT = 0x4
 DEVICE_STATE_UNPLUGGED = 0x8
+# A disconnected Bluetooth headset's endpoint is UNPLUGGED at first, but
+# Windows soon marks it NOTPRESENT (shown as "absent" by ToothTray). Its KS
+# filter still takes ONESHOT_RECONNECT, so both states must be enumerated.
+# DISABLED endpoints are left out: the user turned those off in Sound settings.
+_STATE_MASK = DEVICE_STATE_ACTIVE | DEVICE_STATE_UNPLUGGED | DEVICE_STATE_NOTPRESENT
+_STATE_NAMES = {DEVICE_STATE_ACTIVE: "active", DEVICE_STATE_NOTPRESENT: "absent", DEVICE_STATE_UNPLUGGED: "disconnected"}
 STGM_READ = 0
 
 KSPROPSETID_BtAudio = GUID("{7FA06C40-B8F6-4C7E-8556-E8C33A12E54D}")
@@ -168,6 +175,7 @@ class BtAudioEndpoint:
     flow: str
     container: str | None = None
     profile: str = "a2dp"   # "a2dp" or "hfp"
+    state: str = ""         # "active", "disconnected" or "absent"
 
     def _ks(self) -> IKsControl:
         return _ks_control(self.filter_id)
@@ -238,22 +246,24 @@ def bluetooth_endpoints() -> list[BtAudioEndpoint]:
     """
     found = []
     for flow, flow_name in ((E_RENDER, "render"), (E_CAPTURE, "capture")):
-        for dev in _iter_devices(flow, DEVICE_STATE_ACTIVE | DEVICE_STATE_UNPLUGGED):
+        for dev in _iter_devices(flow, _STATE_MASK):
             try:
                 filter_id = _take_string(_endpoint_connector(dev).GetDeviceIdConnectedTo())
                 if "bth" not in filter_id.lower():
                     continue
                 store = dev.OpenPropertyStore(STGM_READ)
                 match = _BT_ADDR.search(filter_id)
+                state = dev.GetState()
                 found.append(BtAudioEndpoint(
                     name=_property(store, PKEY_Device_FriendlyName) or "",
                     endpoint_id=_take_string(dev.GetId()),
                     filter_id=filter_id,
                     address=normalize_address(match.group(1)) if match else None,
-                    active=dev.GetState() == DEVICE_STATE_ACTIVE,
+                    active=state == DEVICE_STATE_ACTIVE,
                     flow=flow_name,
                     container=_property(store, PKEY_Device_ContainerId),
                     profile="hfp" if "bthhfenum" in filter_id.lower() else "a2dp",
+                    state=_STATE_NAMES.get(state, f"0x{state:x}"),
                 ))
             except comtypes.COMError as e:
                 # Endpoints can vanish mid-enumeration (headset switched off).
